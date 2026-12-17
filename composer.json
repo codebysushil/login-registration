@@ -5,11 +5,11 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "phpmailer/phpmailer": "^7.2",
-        "vlucas/phpdotenv": "^5.8",
-        "egulias/email-validator": "^4.0",
-        "monolog/monolog": "^3.12",
-        "symfony/cache": "^8.1"
+        "phpmailer/phpmailer": "*",
+        "vlucas/phpdotenv": "*",
+        "egulias/email-validator": "*",
+        "monolog/monolog": "*",
+        "symfony/cache": "*"
     },
     "require-dev": {
         "symfony/var-dumper": "^8.1",
