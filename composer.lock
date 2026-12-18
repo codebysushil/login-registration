@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7616c6d04c77daa2fc9759520733e2a4",
+    "content-hash": "0cb3e805cb8afd187ae78c4dcf56ef87",
     "packages": [
         {
             "name": "doctrine/lexer",
