@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace App\Services\Router;
 
+use App\Middleware\Middleware;
+
 class RouterService
 {
-    private static $routes = [];
+    /** @var array<int, array{method: string, uri: string, controller: string, action: string, middleware: list<class-string<Middleware>>}> */
+    private static array $routes = [];
 
-    private static $params = [];
+    /** @var array<string, string> */
+    private static array $params = [];
 
-    private static $controllerNamespace = 'App\Controllers\\';
+    private static string $controllerNamespace = 'App\Controllers\\';
 
-    public static function add($uri, $controller, $action, $method = 'GET', $middleware = [])
+    /**
+     * @param  list<class-string<Middleware>>  $middleware
+     */
+    public static function add(string $uri, string $controller, string $action, string $method = 'GET', array $middleware = []): void
     {
         self::$routes[] = [
             'method' => $method,
@@ -23,17 +30,26 @@ class RouterService
         ];
     }
 
-    public static function get($uri, $controller, $action, $middleware = [])
+    /**
+     * @param  list<class-string<Middleware>>  $middleware
+     */
+    public static function get(string $uri, string $controller, string $action, array $middleware = []): void
     {
         self::add($uri, $controller, $action, 'GET', $middleware);
     }
 
-    public static function post($uri, $controller, $action, $middleware = [])
+    /**
+     * @param  list<class-string<Middleware>>  $middleware
+     */
+    public static function post(string $uri, string $controller, string $action, array $middleware = []): void
     {
         self::add($uri, $controller, $action, 'POST', $middleware);
     }
 
-    private static function handleDynamicRoute($route, $requestURI)
+    /**
+     * @param  array{method: string, uri: string, controller: string, action: string, middleware: list<class-string<Middleware>>}  $route
+     */
+    private static function handleDynamicRoute(array $route, string $requestURI): bool
     {
         // Route has dynamic segments, check if it matches
         $request_path = explode('/', trim($requestURI, '/'));
@@ -58,7 +74,10 @@ class RouterService
         return $url_found;
     }
 
-    private static function separateRoutes()
+    /**
+     * @return array<int, array{method: string, uri: string, controller: string, action: string, middleware: list<class-string<Middleware>>}>
+     */
+    private static function separateRoutes(): array
     {
         // Separate static and dynamic routes
         $staticRoutes = [];
@@ -78,10 +97,14 @@ class RouterService
         return array_merge($staticRoutes, $dynamicRoutes);
     }
 
-    public static function handle()
+    public static function handle(): void
     {
-        $requestURI = $_SERVER['REQUEST_URI'];
-        $requestMethod = $_SERVER['REQUEST_METHOD'];
+        $requestURI = isset($_SERVER['REQUEST_URI']) && is_string($_SERVER['REQUEST_URI'])
+            ? $_SERVER['REQUEST_URI']
+            : '/';
+        $requestMethod = isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD'])
+            ? $_SERVER['REQUEST_METHOD']
+            : 'GET';
 
         // Sort routes with dynamic segments moved to the end
         $routes = self::separateRoutes();
@@ -111,7 +134,10 @@ class RouterService
         }
     }
 
-    private static function handleRoute($route)
+    /**
+     * @param  array{method: string, uri: string, controller: string, action: string, middleware: list<class-string<Middleware>>}  $route
+     */
+    private static function handleRoute(array $route): void
     {
         // Handle middleware
         foreach ($route['middleware'] as $middleware) {
@@ -141,6 +167,6 @@ class RouterService
         }
 
         // Call action method with parameters
-        call_user_func_array([$controller, $action], $parameters);
+        $reflectionMethod->invokeArgs($controller, $parameters);
     }
 }

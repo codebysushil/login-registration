@@ -15,16 +15,24 @@ class Database
 
     private EnvLoader $env;
 
-    public function __construct()
+    public function __construct(?EnvLoader $env = null)
     {
-        $this->env = new EnvLoader;
+        $this->env = $env ?? new EnvLoader;
+        $this->env->load();
 
-        $driver = $this->env->get('DB_CONNECTION', 'mysql');
-        $host = $this->env->get('DB_HOST', '127.0.0.1');
-        $port = $this->env->get('DB_PORT', '3306');
-        $database = $this->env->get('DB_DATABASE');
-        $username = $this->env->get('DB_USERNAME');
-        $password = $this->env->get('DB_PASSWORD');
+        $driverValue = $this->env->get('DB_CONNECTION', 'mysql');
+        $hostValue = $this->env->get('DB_HOST', '127.0.0.1');
+        $portValue = $this->env->get('DB_PORT', '3306');
+        $databaseValue = $this->env->get('DB_DATABASE', '');
+        $usernameValue = $this->env->get('DB_USERNAME');
+        $passwordValue = $this->env->get('DB_PASSWORD');
+
+        $driver = is_string($driverValue) ? $driverValue : 'mysql';
+        $host = is_string($hostValue) ? $hostValue : '127.0.0.1';
+        $port = is_numeric($portValue) ? (int) $portValue : 3306;
+        $database = is_string($databaseValue) ? $databaseValue : '';
+        $username = is_string($usernameValue) ? $usernameValue : null;
+        $password = is_string($passwordValue) ? $passwordValue : null;
 
         if ($driver === 'mysql') {
             $this->dns = sprintf(

@@ -10,6 +10,7 @@ final class EnvLoader
 {
     private bool $loaded = false;
 
+    /** @var array<string, mixed> */
     private array $config = [];
 
     public function load(): void
@@ -54,13 +55,18 @@ final class EnvLoader
         return $_ENV[$key] ?? $default;
     }
 
+    /** @return array<string, mixed> */
     public function all(): array
     {
         $this->load();
 
-        return $_ENV;
+        /** @var array<string, mixed> $environment */
+        $environment = $_ENV;
+
+        return $environment;
     }
 
+    /** @return array<string, mixed> */
     public function config(): array
     {
         if ($this->config === []) {

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use PDO;
+
 class User extends BaseModel
 {
     private string $table = 'users';
@@ -16,23 +18,25 @@ class User extends BaseModel
 
     public string $password;
 
-    private string $createdAt = 'created_at';
-
-    private string $updatedAt = 'updated_at';
-
-    public function login()
+    public function login(): bool
     {
-        $db = new BaseModel;
-
         $query = 'SELECT id, name, email, password FROM '.$this->table.' WHERE email = :email';
 
+        if ($this->db === null) {
+            return false;
+        }
+
         $stmt = $this->db->prepare($query);
-        $stmt->bindParam(':email', $this->email);
-        $stmt->execute();
+        $stmt->execute([':email' => $this->email]);
 
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if ($row && password_verify($this->password, $row['password'])) {
+        if (is_array($row)
+            && isset($row['id'], $row['name'], $row['password'])
+            && is_int($row['id'])
+            && is_string($row['name'])
+            && is_string($row['password'])
+            && password_verify($this->password, $row['password'])) {
             $this->id = $row['id'];
             $this->name = $row['name'];
 

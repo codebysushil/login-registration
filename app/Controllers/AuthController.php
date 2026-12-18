@@ -13,20 +13,19 @@ class AuthController extends BaseController
         return view('auth/login');
     }
 
-    public function login()
+    public function login(): void
     {
         $user = new User;
 
-        $user->email = $_POST['email'];
-        $user->password = $_POST['password'];
+        $user->email = isset($_POST['email']) && is_string($_POST['email']) ? $_POST['email'] : '';
+        $user->password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
         if ($user->login()) {
             $_SESSION['user_id'] = $user->id;
             $_SESSION['user_name'] = $user->name;
             redirect('/');
-            exit;
-        } else {
-            echo 'Unable to Login';
         }
+
+        echo 'Unable to Login';
     }
 
     public function register(): mixed
@@ -34,7 +33,7 @@ class AuthController extends BaseController
         return view('auth/register');
     }
 
-    public function store()
+    public function store(): void
     {
         $user = new User;
     }

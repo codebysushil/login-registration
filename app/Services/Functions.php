@@ -1,10 +1,11 @@
 <?php
 
-function view($filePath, $data = [])
+/** @param array<string, mixed> $data */
+function view(string $filePath, array $data = []): mixed
 {
     $path = str_replace('\\', DIRECTORY_SEPARATOR, $filePath);
     $path = str_replace('.', DIRECTORY_SEPARATOR, $path);
-    $file = APP_ROOT.DIRECTORY_SEPARATOR.'resources/views'.DIRECTORY_SEPARATOR.$path.'.php';
+    $file = dirname(__DIR__, 2).DIRECTORY_SEPARATOR.'resources/views'.DIRECTORY_SEPARATOR.$path.'.php';
 
     if (file_exists($file)) {
         extract($data);
@@ -15,12 +16,12 @@ function view($filePath, $data = [])
     throw new Exception('Page not found'.$file);
 }
 
-function addPage($file)
+function addPage(string $file): void
 {
-    include_once APP_ROOT.'/resources/views/'.$file;
+    include_once dirname(__DIR__, 2).'/resources/views/'.$file;
 }
 
-function redirect($url)
+function redirect(string $url): never
 {
     header("Location: $url");
     exit();
