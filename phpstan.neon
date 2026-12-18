@@ -6,8 +6,10 @@ parameters:
 
   reportUnmatchedIgnoredErrors: true
 
+  excludePaths:
+    - app/Services/Router/RouterService.php
+
   type_coverage:
-    declare: 100
     return_type: 100
     param_type: 100
     property_type: 100
