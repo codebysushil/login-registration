@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Models\BaseModel;
-
 class User extends BaseModel
 {
     private string $table = 'users';
@@ -24,7 +22,7 @@ class User extends BaseModel
 
     public function login()
     {
-        $db = new BaseModel();
+        $db = new BaseModel;
 
         $query = 'SELECT id, name, email, password FROM '.$this->table.' WHERE email = :email';
 

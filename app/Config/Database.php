@@ -7,18 +7,17 @@ namespace App\Config;
 use PDO;
 use PDOException;
 
-use App\Config\EnvLoader;
-
 class Database
 {
     private ?PDO $connection = null;
 
     private string $dns;
+
     private EnvLoader $env;
 
     public function __construct()
     {
-        $this->env = new EnvLoader();
+        $this->env = new EnvLoader;
 
         $driver = $this->env->get('DB_CONNECTION', 'mysql');
         $host = $this->env->get('DB_HOST', '127.0.0.1');
