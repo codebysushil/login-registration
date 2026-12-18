@@ -55,12 +55,13 @@
         "serve": [
             "@php -S localhost:8000 -t public"
         ],
-        "type": "phpstan",
+        "type": "phpstan analyse",
         "lint": "pint --parallel",
         "test:lint": "pint --test",
         "test:unit": "phpunit",
         "tests": [
             "@test:lint",
+            "@type",
             "@test:unit"
         ]
     },
