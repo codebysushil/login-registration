@@ -7,7 +7,7 @@ parameters:
   reportUnmatchedIgnoredErrors: true
 
   excludePaths:
-    - app/Services/Router/RouterService.php
+    #- app/Services/Router/RouterService.php
 
   type_coverage:
     return_type: 100

@@ -5,10 +5,21 @@ declare(strict_types=1);
 namespace App\Services\Router;
 
 use App\Middleware\Middleware;
+use ReflectionMethod;
+use RuntimeException;
+use Throwable;
 
 class RouterService
 {
-    /** @var array<int, array{method: string, uri: string, controller: string, action: string, middleware: list<class-string<Middleware>>}> */
+    /**
+     * @var list<array{
+     *     method: string,
+     *     uri: string,
+     *     controller: string,
+     *     action: string,
+     *     middleware: list<class-string<Middleware>>
+     * }>
+     */
     private static array $routes = [];
 
     /** @var array<string, string> */
@@ -19,11 +30,16 @@ class RouterService
     /**
      * @param  list<class-string<Middleware>>  $middleware
      */
-    public static function add(string $uri, string $controller, string $action, string $method = 'GET', array $middleware = []): void
-    {
+    public static function add(
+        string $uri,
+        string $controller,
+        string $action,
+        string $method = 'GET',
+        array $middleware = []
+    ): void {
         self::$routes[] = [
-            'method' => $method,
-            'uri' => $uri,
+            'method' => strtoupper($method),
+            'uri' => trim($uri, '/'),
             'controller' => $controller,
             'action' => $action,
             'middleware' => $middleware,
@@ -33,140 +49,246 @@ class RouterService
     /**
      * @param  list<class-string<Middleware>>  $middleware
      */
-    public static function get(string $uri, string $controller, string $action, array $middleware = []): void
-    {
+    public static function get(
+        string $uri,
+        string $controller,
+        string $action,
+        array $middleware = []
+    ): void {
         self::add($uri, $controller, $action, 'GET', $middleware);
     }
 
     /**
      * @param  list<class-string<Middleware>>  $middleware
      */
-    public static function post(string $uri, string $controller, string $action, array $middleware = []): void
-    {
+    public static function post(
+        string $uri,
+        string $controller,
+        string $action,
+        array $middleware = []
+    ): void {
         self::add($uri, $controller, $action, 'POST', $middleware);
     }
 
     /**
-     * @param  array{method: string, uri: string, controller: string, action: string, middleware: list<class-string<Middleware>>}  $route
+     * @param  list<class-string<Middleware>>  $middleware
      */
-    private static function handleDynamicRoute(array $route, string $requestURI): bool
-    {
-        // Route has dynamic segments, check if it matches
-        $request_path = explode('/', trim($requestURI, '/'));
-        $uri = explode('/', trim($route['uri'], '/'));
-        $url_found = false;
-
-        if (count($uri) == count($request_path)) {
-            $url_found = true;
-            for ($i = 0; $i < count($uri); $i++) {
-                if (strpos($uri[$i], '{') !== false) {
-                    $key = trim($uri[$i], '{}');
-                    self::$params[$key] = $request_path[$i];
-                } elseif ($uri[$i] != $request_path[$i]) {
-                    $url_found = false;
-                    break;
-                }
-            }
-        } else {
-            $url_found = false;
-        }
-
-        return $url_found;
+    public static function put(
+        string $uri,
+        string $controller,
+        string $action,
+        array $middleware = []
+    ): void {
+        self::add($uri, $controller, $action, 'PUT', $middleware);
     }
 
     /**
-     * @return array<int, array{method: string, uri: string, controller: string, action: string, middleware: list<class-string<Middleware>>}>
+     * @param  list<class-string<Middleware>>  $middleware
+     */
+    public static function patch(
+        string $uri,
+        string $controller,
+        string $action,
+        array $middleware = []
+    ): void {
+        self::add($uri, $controller, $action, 'PATCH', $middleware);
+    }
+
+    /**
+     * @param  list<class-string<Middleware>>  $middleware
+     */
+    public static function delete(
+        string $uri,
+        string $controller,
+        string $action,
+        array $middleware = []
+    ): void {
+        self::add($uri, $controller, $action, 'DELETE', $middleware);
+    }
+
+    /**
+     * @param array{
+     *     method: string,
+     *     uri: string,
+     *     controller: string,
+     *     action: string,
+     *     middleware: list<class-string<Middleware>>
+     * } $route
+     */
+    private static function matches(
+        array $route,
+        string $requestURI
+    ): bool {
+        $routeSegments = explode('/', $route['uri']);
+        $requestSegments = explode('/', trim($requestURI, '/'));
+
+        if ($route['uri'] === '') {
+            $routeSegments = [];
+        }
+
+        if ($requestURI === '/') {
+            $requestSegments = [];
+        }
+
+        if (count($routeSegments) !== count($requestSegments)) {
+            return false;
+        }
+
+        $params = [];
+
+        foreach ($routeSegments as $index => $segment) {
+            $requestSegment = $requestSegments[$index];
+
+            if (
+                str_starts_with($segment, '{') &&
+                str_ends_with($segment, '}')
+            ) {
+                $key = substr($segment, 1, -1);
+
+                if ($key === '' || $requestSegment === '') {
+                    return false;
+                }
+
+                $params[$key] = rawurldecode($requestSegment);
+
+                continue;
+            }
+
+            if ($segment !== $requestSegment) {
+                return false;
+            }
+        }
+
+        self::$params = $params;
+
+        return true;
+    }
+
+    /**
+     * @return list<array{
+     *     method: string,
+     *     uri: string,
+     *     controller: string,
+     *     action: string,
+     *     middleware: list<class-string<Middleware>>
+     * }>
      */
     private static function separateRoutes(): array
     {
-        // Separate static and dynamic routes
         $staticRoutes = [];
         $dynamicRoutes = [];
 
         foreach (self::$routes as $route) {
-            if (strpos($route['uri'], '{') !== false) {
-                // Route contains dynamic segments
+            if (str_contains($route['uri'], '{')) {
                 $dynamicRoutes[] = $route;
             } else {
-                // Route is static
                 $staticRoutes[] = $route;
             }
         }
 
-        // Merge static and dynamic routes, placing dynamic routes at the end
         return array_merge($staticRoutes, $dynamicRoutes);
     }
 
     public static function handle(): void
     {
-        $requestURI = isset($_SERVER['REQUEST_URI']) && is_string($_SERVER['REQUEST_URI'])
-            ? $_SERVER['REQUEST_URI']
-            : '/';
-        $requestMethod = isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD'])
-            ? $_SERVER['REQUEST_METHOD']
-            : 'GET';
+        $requestURI = $_SERVER['REQUEST_URI'] ?? '/';
+        $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-        // Sort routes with dynamic segments moved to the end
-        $routes = self::separateRoutes();
+        if (! is_string($requestURI) || ! is_string($requestMethod)) {
+            http_response_code(400);
+            echo '400 - Bad Request';
+
+            return;
+        }
+
+        // Remove query string and normalize the path.
+        $path = parse_url($requestURI, PHP_URL_PATH);
+
+        if (! is_string($path)) {
+            http_response_code(400);
+            echo '400 - Bad Request';
+
+            return;
+        }
+
+        $path = rawurldecode($path);
+        $requestMethod = strtoupper($requestMethod);
+
+        self::$params = [];
 
         try {
-            foreach ($routes as $route) {
-                if ($route['method'] == $requestMethod) {
-                    // Check for exact match
-                    if ('/'.$route['uri'] === $requestURI) {
-                        $url_found = true;
-                    } else {
-                        // Route has dynamic segments, check if it matches
-                        $url_found = self::handleDynamicRoute($route, $requestURI);
-                    }
-
-                    if ($url_found) {
-                        self::handleRoute($route);
-
-                        return;
-                    }
+            foreach (self::separateRoutes() as $route) {
+                if ($route['method'] !== $requestMethod) {
+                    continue;
                 }
+
+                if (! self::matches($route, trim($path, '/') === '' ? '/' : $path)) {
+                    continue;
+                }
+
+                self::handleRoute($route);
+
+                return;
             }
 
-            throw new \Exception('404 - Page not found');
-        } catch (\Exception $e) {
-            echo $e->getMessage();
+            http_response_code(404);
+            echo '404 - Page not found';
+
+        } catch (Throwable $e) {
+            http_response_code(500);
+            echo '500 - Internal Server Error';
         }
     }
 
     /**
-     * @param  array{method: string, uri: string, controller: string, action: string, middleware: list<class-string<Middleware>>}  $route
+     * @param array{
+     *     method: string,
+     *     uri: string,
+     *     controller: string,
+     *     action: string,
+     *     middleware: list<class-string<Middleware>>
+     * } $route
      */
     private static function handleRoute(array $route): void
     {
-        // Handle middleware
         foreach ($route['middleware'] as $middleware) {
             $middlewareClass = new $middleware;
             $middlewareClass->handle();
         }
 
-        // Get controller class and action method
         $controllerClass = self::$controllerNamespace.$route['controller'];
-        $action = $route['action'];
 
-        // Instantiate controller
+        if (! class_exists($controllerClass)) {
+            throw new RuntimeException('Controller not found.');
+        }
+
         $controller = new $controllerClass;
 
-        // Get method parameters
-        $reflectionMethod = new \ReflectionMethod($controller, $action);
-        $methodParameters = $reflectionMethod->getParameters();
+        $reflectionMethod = new ReflectionMethod(
+            $controller,
+            $route['action']
+        );
+
+        if (! $reflectionMethod->isPublic()) {
+            throw new RuntimeException('Controller action must be public.');
+        }
+
         $parameters = [];
 
-        foreach ($methodParameters as $parameter) {
+        foreach ($reflectionMethod->getParameters() as $parameter) {
             $paramName = $parameter->getName();
-            if (isset(self::$params[$paramName])) {
+
+            if (array_key_exists($paramName, self::$params)) {
                 $parameters[] = self::$params[$paramName];
+            } elseif ($parameter->isDefaultValueAvailable()) {
+                $parameters[] = $parameter->getDefaultValue();
             } else {
-                $parameters[] = null;
+                throw new RuntimeException(
+                    'Missing route parameter: '.$paramName
+                );
             }
         }
 
-        // Call action method with parameters
         $reflectionMethod->invokeArgs($controller, $parameters);
     }
 }
